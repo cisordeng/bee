@@ -50,6 +50,15 @@ func (this *{{.ResourceName}}) Params() map[string][]string {
 		"GET":  []string{
 			"id",
 		},
+		"PUT":  []string{
+			"name",
+		},
+		"POST":  []string{
+			"name",
+		},
+		"DELETE":  []string{
+			"id",
+		},
 	}
 }
 

@@ -63,6 +63,42 @@ func (this *{{.ResourceName}}) Get() {
 	data := b{{.PackageName}}.Encode{{.ResourceName}}({{.resourceName}})
 	this.ReturnJSON(data)
 }
+
+func (this *{{.ResourceName}}) Put() {
+	bCtx := this.GetBusinessContext()
+
+	name := this.GetString("name")
+	url := this.GetString("url")
+
+	{{.resourceName}} := b{{.ResourceName}}.New{{.ResourceName}}(bCtx, name, url)
+	data := b{{.ResourceName}}.Encode{{.ResourceName}}({{.resourceName}})
+	this.ReturnJSON(data)
+}
+
+func (this *{{.ResourceName}}) Post() {
+	bCtx := this.GetBusinessContext()
+
+	id, _ := this.GetInt("id", 0)
+	name := this.GetString("name")
+	url := this.GetString("url")
+
+	repository := b{{.ResourceName}}.New{{.ResourceName}}Repository(bCtx)
+	{{.resourceName}} := repository.GetSubscriptionById(id)
+	{{.resourceName}}.Update(name, url)
+	data := b{{.ResourceName}}.Encode{{.ResourceName}}({{.resourceName}})
+	this.ReturnJSON(data)
+}
+
+func (this *{{.ResourceName}}) Delete() {
+	bCtx := this.GetBusinessContext()
+
+	id, _ := this.GetInt("id", 0)
+
+	repository := b{{.ResourceName}}.New{{.ResourceName}}Repository(bCtx)
+	{{.resourceName}} := repository.Get{{.ResourceName}}ById(id)
+	{{.resourceName}}.Delete()
+	this.ReturnJSON(xenon.Map{})
+}
 `
 
 var restComplex = `package {{.package_name}}
@@ -95,9 +131,11 @@ func (this *{{.ResourceName}}s) Get() {
 	bCtx := this.GetBusinessContext()
 
 	page := this.GetPage()
+	filters := this.GetFilters()
+	orders := this.GetOrders()
 
 	repository := b{{.PackageName}}.New{{.ResourceName}}Repository(bCtx)
-	{{.resourceName}}s, pageInfo := repository.GetPaged{{.ResourceName}}s(page, xenon.Map{}, "-created_at")
+	{{.resourceName}}s, pageInfo := repository.GetPaged{{.ResourceName}}s(page, filters, orders...)
 	data := b{{.PackageName}}.EncodeMany{{.ResourceName}}({{.resourceName}}s)
 	this.ReturnJSON(xenon.Map{
 		"{{.resource_name}}s": data,
@@ -122,26 +160,50 @@ type {{.ResourceName}} struct {
 	xenon.Entity
 	
 	Id int
+	Name string
 	CreatedAt time.Time
 }
 
 func init() {
 }
 
+func (this *{{.ResourceName}}) Update(name string) {
+	params := xenon.Map{
+		"name": name,
+	}
+
+	o := xenon.GetOrmFromContext(this.Ctx)
+	qs := o.QueryTable(&m{{.ResourceName}}.{{.ResourceName}}{})
+	_, err := qs.Filter(xenon.Map{
+		"id": this.Id,
+	}).Update(params)
+	xenon.PanicNotNilError(err, "business:update failed", "update failed")
+	this.Name = name
+}
+
+func (this *{{.ResourceName}}) Delete() {
+	o := xenon.GetOrmFromContext(this.Ctx)
+	qs := o.QueryTable(&m{{.ResourceName}}.{{.ResourceName}}{})
+	_, err := qs.Filter(xenon.Map{
+		"id": this.Id,
+	}).Delete()
+	xenon.PanicNotNilError(err, "business:delete failed", "delete failed")
+}
+
 func Init{{.ResourceName}}FromModel(ctx context.Context, model *m{{.PackageName}}.{{.ResourceName}}) *{{.ResourceName}} {
 	instance := new({{.ResourceName}})
 	instance.Ctx = ctx
 	instance.Id = model.Id
-	
+	instance.Name = model.Name
 	instance.CreatedAt = model.CreatedAt
 
 	return instance
 }
 
-func New{{.ResourceName}}(ctx context.Context) *{{.ResourceName}} {
+func New{{.ResourceName}}(ctx context.Context, name string) *{{.ResourceName}} {
 	o := xenon.GetOrmFromContext(ctx)
 	model := m{{.PackageName}}.{{.ResourceName}}{
-		
+		Name: name,
 	}
 	_, err := o.Insert(&model)
 	xenon.PanicNotNilError(err)
@@ -260,7 +322,7 @@ func Encode{{.ResourceName}}({{.resourceName}} *{{.ResourceName}}) xenon.Map {
 
 	map{{.ResourceName}} := xenon.Map{
 		"id": {{.resourceName}}.Id,
-		
+		"name": {{.resourceName}}.Name,
 		"created_at": {{.resourceName}}.CreatedAt.Format("2006-01-02 15:04:05"),
 	}
 	return map{{.ResourceName}}
@@ -286,7 +348,7 @@ import (
 
 type {{.ResourceName}} struct {
 	Id int
-	
+	Name string
 	CreatedAt time.Time ` + "`orm:\"auto_now_add;type(datetime)\"`" + `
 }
 

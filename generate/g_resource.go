@@ -68,9 +68,8 @@ func (this *{{.ResourceName}}) Put() {
 	bCtx := this.GetBusinessContext()
 
 	name := this.GetString("name")
-	url := this.GetString("url")
 
-	{{.resourceName}} := b{{.ResourceName}}.New{{.ResourceName}}(bCtx, name, url)
+	{{.resourceName}} := b{{.ResourceName}}.New{{.ResourceName}}(bCtx, name)
 	data := b{{.ResourceName}}.Encode{{.ResourceName}}({{.resourceName}})
 	this.ReturnJSON(data)
 }
@@ -80,11 +79,10 @@ func (this *{{.ResourceName}}) Post() {
 
 	id, _ := this.GetInt("id", 0)
 	name := this.GetString("name")
-	url := this.GetString("url")
 
 	repository := b{{.ResourceName}}.New{{.ResourceName}}Repository(bCtx)
-	{{.resourceName}} := repository.GetSubscriptionById(id)
-	{{.resourceName}}.Update(name, url)
+	{{.resourceName}} := repository.Get{{.ResourceName}}ById(id)
+	{{.resourceName}}.Update(name)
 	data := b{{.ResourceName}}.Encode{{.ResourceName}}({{.resourceName}})
 	this.ReturnJSON(data)
 }

@@ -54,6 +54,7 @@ func (this *{{.ResourceName}}) Params() map[string][]string {
 			"name",
 		},
 		"POST":  []string{
+			"id",
 			"name",
 		},
 		"DELETE":  []string{
@@ -156,7 +157,6 @@ var businessEntity = `package {{.package_name}}
 
 import (
 	"context"
-	"time"
 
 	"github.com/cisordeng/beego/xenon"
 
@@ -168,7 +168,8 @@ type {{.ResourceName}} struct {
 	
 	Id int
 	Name string
-	CreatedAt time.Time
+	UpdatedAt xenon.Time
+	CreatedAt xenon.Time
 }
 
 func init() {
@@ -202,7 +203,8 @@ func Init{{.ResourceName}}FromModel(ctx context.Context, model *m{{.PackageName}
 	instance.Ctx = ctx
 	instance.Id = model.Id
 	instance.Name = model.Name
-	instance.CreatedAt = model.CreatedAt
+	instance.UpdatedAt = xenon.NewTime(model.UpdatedAt)
+	instance.CreatedAt = xenon.NewTime(model.CreatedAt)
 
 	return instance
 }
@@ -330,7 +332,8 @@ func Encode{{.ResourceName}}({{.resourceName}} *{{.ResourceName}}) xenon.Map {
 	map{{.ResourceName}} := xenon.Map{
 		"id": {{.resourceName}}.Id,
 		"name": {{.resourceName}}.Name,
-		"created_at": {{.resourceName}}.CreatedAt.Format("2006-01-02 15:04:05"),
+		"updated_at": {{.resourceName}}.UpdatedAt.Format(),
+		"created_at": {{.resourceName}}.CreatedAt.Format(),
 	}
 	return map{{.ResourceName}}
 }
@@ -356,6 +359,7 @@ import (
 type {{.ResourceName}} struct {
 	Id int
 	Name string
+	UpdatedAt time.Time ` + "`orm:\"auto_now;type(datetime)\"`" + `
 	CreatedAt time.Time ` + "`orm:\"auto_now_add;type(datetime)\"`" + `
 }
 
